@@ -1130,11 +1130,13 @@ func makePrintCallback() func(stats clistats.StatisticsClient) interface{} {
 		lastUpdatedAt     time.Time
 	)
 	return func(stats clistats.StatisticsClient) interface{} {
+		mu.Lock()
+		// take the sample time under mu so concurrent callers (the ticker and
+		// /metrics) never move lastUpdatedAt backward
 		now := time.Now()
 		startedAt, _ := stats.GetStatic("startedAt")
 		duration := now.Sub(startedAt.(time.Time))
 
-		mu.Lock()
 		var currentRequests float64
 		if reqs, _ := stats.GetCounter("requests"); reqs > 0 {
 			currentRequests = float64(reqs)
